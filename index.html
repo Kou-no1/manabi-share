@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>まなびのとびら</title>
+<link href="https://fonts.googleapis.com/css2?family=Yomogi&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════
+   トークン
+══════════════════════════════ */
+:root {
+  --bg:       #0A1628;
+  --bg2:      #111f38;
+  --white:    #E8F4FF;
+  --dim:      rgba(232,244,255,0.55);
+
+  /* 惑星カラー（セクションごと） */
+  --science:  #00E5FF;   /* 理科  ─ シアン     */
+  --math:     #FFD700;   /* 算数  ─ ゴールド   */
+  --prog:     #39FF14;   /* プログラミング ─ グリーン */
+  --type:     #C77DFF;   /* タイピング ─ パープル */
+  --geo:      #FF6B6B;   /* 地理  ─ コーラル   */
+  --news:     #4FC3F7;   /* 新聞  ─ スカイ     */
+
+  --radius-card: 20px;
+  --radius-pill: 999px;
+}
+
+/* ══════════════════════════════
+   リセット・ベース
+══════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Yomogi', cursive;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+a { color: inherit; text-decoration: none; }
+
+/* ══════════════════════════════
+   星空（固定背景）
+══════════════════════════════ */
+#starfield {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0;
+}
+.star {
+  position: absolute; border-radius: 50%;
+  background: white;
+  animation: twinkle var(--d) ease-in-out infinite;
+  animation-delay: var(--delay);
+  opacity: 0;
+}
+@keyframes twinkle {
+  0%,100% { opacity: 0; transform: scale(0.7); }
+  50%      { opacity: var(--o); transform: scale(1.3); }
+}
+
+/* ══════════════════════════════
+   流れ星
+══════════════════════════════ */
+.shooting-star {
+  position: fixed;
+  width: 2px; height: 80px;
+  background: linear-gradient(to bottom, rgba(255,255,255,0), white);
+  border-radius: 2px;
+  pointer-events: none; z-index: 0;
+  animation: shoot 1.2s ease-out forwards;
+  transform-origin: top center;
+}
+@keyframes shoot {
+  from { opacity: 1; transform: translateY(0) rotate(var(--angle)); }
+  to   { opacity: 0; transform: translateY(300px) rotate(var(--angle)); }
+}
+
+/* ══════════════════════════════
+   ヒーロー
+══════════════════════════════ */
+#hero {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center;
+  padding: 4rem 1rem 3rem;
+  text-align: center;
+  min-height: 52vh;
+}
+
+/* 自転する惑星SVG */
+.hero-planet {
+  width: 110px; height: 110px;
+  margin-bottom: 1.6rem;
+  animation: spin 18s linear infinite;
+  filter: drop-shadow(0 0 24px rgba(0,229,255,0.5));
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hero-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(2.4rem, 7vw, 4rem);
+  background: linear-gradient(135deg, #00E5FF 0%, #C77DFF 50%, #FFD700 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+.hero-sub {
+  margin-top: 0.9rem;
+  font-size: 1.05rem;
+  color: var(--dim);
+  letter-spacing: 0.12em;
+}
+
+/* ナビゲーションピル */
+.nav-pills {
+  display: flex; flex-wrap: wrap; gap: 0.6rem;
+  justify-content: center;
+  margin-top: 2rem;
+}
+.nav-pill {
+  padding: 0.45rem 1.1rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255,255,255,0.06);
+  border: 1.5px solid rgba(255,255,255,0.12);
+  font-size: 0.85rem;
+  color: var(--dim);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  letter-spacing: 0.05em;
+}
+.nav-pill:hover {
+  background: rgba(255,255,255,0.12);
+  border-color: rgba(255,255,255,0.3);
+  color: var(--white);
+}
+
+/* ══════════════════════════════
+   セクション共通
+══════════════════════════════ */
+.planet-section {
+  position: relative; z-index: 1;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 1.2rem 4.5rem;
+
+  /* スクロール出現 */
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.planet-section.visible {
+  opacity: 1; transform: translateY(0);
+}
+
+/* セクションヘッダー */
+.section-header {
+  display: flex; align-items: center; gap: 1rem;
+  margin-bottom: 1.4rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 2px solid rgba(255,255,255,0.06);
+}
+.section-orb {
+  width: 48px; height: 48px; flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--planet-color);
+  box-shadow: 0 0 20px var(--planet-color);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem;
+}
+.section-title-wrap {}
+.section-eyebrow {
+  font-family: 'Fredoka One', cursive;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--planet-color);
+  text-transform: uppercase;
+}
+.section-title {
+  font-size: 1.35rem;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+/* ── カードグリッド ── */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+/* メインカード */
+.card {
+  display: flex; flex-direction: column;
+  background: rgba(255,255,255,0.04);
+  border: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-card);
+  padding: 1.4rem 1.3rem;
+  cursor: pointer;
+  transition:
+    transform 0.25s cubic-bezier(.34,1.56,.64,1),
+    box-shadow 0.25s,
+    border-color 0.25s,
+    background 0.25s;
+  position: relative; overflow: hidden;
+  gap: 0.55rem;
+}
+.card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 30% 30%, var(--planet-color) 0%, transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.card:hover {
+  transform: translateY(-7px) scale(1.02);
+  border-color: var(--planet-color);
+  background: rgba(255,255,255,0.07);
+  box-shadow: 0 10px 32px rgba(0,0,0,0.4), 0 0 18px color-mix(in srgb, var(--planet-color) 40%, transparent);
+}
+.card:hover::after { opacity: 0.06; }
+
+.card-emoji { font-size: 2rem; line-height: 1; }
+.card-name {
+  font-size: 1.05rem; font-weight: bold;
+  letter-spacing: 0.04em; line-height: 1.35;
+  flex: 1;
+}
+.card-desc {
+  font-size: 0.8rem; color: var(--dim);
+  line-height: 1.5; letter-spacing: 0.03em;
+}
+.card-cta {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  margin-top: 0.5rem;
+  background: var(--planet-color);
+  color: #0A1628;
+  font-family: 'Fredoka One', cursive;
+  font-size: 0.82rem;
+  padding: 0.32rem 0.95rem;
+  border-radius: var(--radius-pill);
+  align-self: flex-start;
+  letter-spacing: 0.05em;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.card:hover .card-cta {
+  transform: scale(1.06);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--planet-color) 55%, transparent);
+}
+
+/* ── ランキングバッジ群 ── */
+.ranking-block {
+  margin-top: 0.8rem;
+  background: rgba(255,255,255,0.03);
+  border: 1.5px solid rgba(255,255,255,0.07);
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+}
+.ranking-label {
+  font-size: 0.75rem;
+  color: var(--planet-color);
+  letter-spacing: 0.12em;
+  font-family: 'Fredoka One', cursive;
+  margin-bottom: 0.55rem;
+}
+.badge-row {
+  display: flex; flex-wrap: wrap; gap: 0.5rem;
+}
+.badge-link {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0.28rem 0.8rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  font-size: 0.78rem;
+  color: var(--white);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  letter-spacing: 0.04em;
+}
+.badge-link:hover {
+  background: rgba(255,255,255,0.13);
+  border-color: var(--planet-color);
+  color: var(--planet-color);
+}
+
+/* ── ランキング付きカード（タイピング等） ── */
+.card-with-ranking {
+  display: flex; flex-direction: column; gap: 0.8rem;
+  background: rgba(255,255,255,0.04);
+  border: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-card);
+  padding: 1.4rem 1.3rem;
+  position: relative; overflow: hidden;
+  transition: border-color 0.25s, background 0.25s, transform 0.25s cubic-bezier(.34,1.56,.64,1);
+}
+.card-with-ranking:hover {
+  border-color: var(--planet-color);
+  background: rgba(255,255,255,0.06);
+  transform: translateY(-4px);
+}
+.card-top {
+  display: flex; align-items: flex-start; gap: 0.7rem;
+}
+.card-top .card-emoji { font-size: 1.8rem; margin-top: 0.1rem; }
+.card-top-text {}
+.card-top-name {
+  font-size: 1rem; font-weight: bold; letter-spacing: 0.04em;
+}
+.card-top-desc {
+  font-size: 0.76rem; color: var(--dim); margin-top: 0.2rem; line-height: 1.4;
+}
+.card-top-cta {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  margin-top: 0.5rem;
+  background: var(--planet-color);
+  color: #0A1628;
+  font-family: 'Fredoka One', cursive;
+  font-size: 0.78rem;
+  padding: 0.28rem 0.85rem;
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.04em;
+  transition: transform 0.2s;
+}
+.card-with-ranking:hover .card-top-cta { transform: scale(1.05); }
+
+/* ── セクション色の適用 ── */
+.sec-science { --planet-color: var(--science); }
+.sec-math    { --planet-color: var(--math); }
+.sec-prog    { --planet-color: var(--prog); }
+.sec-type    { --planet-color: var(--type); }
+.sec-geo     { --planet-color: var(--geo); }
+.sec-news    { --planet-color: var(--news); }
+
+/* ── 仕切り ── */
+.orbit-divider {
+  position: relative; z-index: 1;
+  max-width: 1000px; margin: 0 auto 0;
+  padding: 0 1.2rem;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(255,255,255,0.07), transparent);
+}
+
+/* ══════════════════════════════
+   フッター
+══════════════════════════════ */
+footer {
+  position: relative; z-index: 1;
+  text-align: center;
+  padding: 2.5rem 1rem 2rem;
+  font-size: 0.78rem;
+  color: rgba(232,244,255,0.3);
+  letter-spacing: 0.06em;
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+footer span { color: rgba(232,244,255,0.5); }
+
+/* ══════════════════════════════
+   レスポンシブ
+══════════════════════════════ */
+@media (max-width: 600px) {
+  .cards { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .card  { padding: 1.1rem 1rem; }
+  .card-name { font-size: 0.95rem; }
+  .card-desc { display: none; }
+  .hero-planet { width: 80px; height: 80px; }
+}
+@media (max-width: 380px) {
+  .cards { grid-template-columns: 1fr; }
+}
+
+/* reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .hero-planet, .star { animation: none; }
+  .planet-section { opacity: 1; transform: none; transition: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ 星空 ══ -->
+<div id="starfield"></div>
+
+<!-- ══ ヒーロー ══ -->
+<section id="hero">
+  <!-- 自転する惑星 -->
+  <svg class="hero-planet" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="pg" cx="38%" cy="35%">
+        <stop offset="0%"   stop-color="#4FC3F7"/>
+        <stop offset="40%"  stop-color="#1565C0"/>
+        <stop offset="100%" stop-color="#0A1628"/>
+      </radialGradient>
+      <radialGradient id="pg2" cx="50%" cy="50%">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.15)"/>
+        <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+      </radialGradient>
+      <clipPath id="pc"><circle cx="55" cy="55" r="40"/></clipPath>
+    </defs>
+    <!-- 惑星本体 -->
+    <circle cx="55" cy="55" r="40" fill="url(#pg)"/>
+    <!-- 大陸っぽい模様 -->
+    <ellipse cx="42" cy="48" rx="13" ry="8" fill="#2E7D32" opacity="0.7" clip-path="url(#pc)"/>
+    <ellipse cx="66" cy="60" rx="9"  ry="6" fill="#1B5E20" opacity="0.6" clip-path="url(#pc)"/>
+    <ellipse cx="50" cy="68" rx="7"  ry="4" fill="#2E7D32" opacity="0.5" clip-path="url(#pc)"/>
+    <!-- 雲 -->
+    <ellipse cx="55" cy="38" rx="16" ry="4" fill="rgba(255,255,255,0.18)" clip-path="url(#pc)"/>
+    <ellipse cx="38" cy="60" rx="10" ry="3" fill="rgba(255,255,255,0.12)" clip-path="url(#pc)"/>
+    <!-- 光沢 -->
+    <circle cx="55" cy="55" r="40" fill="url(#pg2)"/>
+    <!-- 輪っか -->
+    <ellipse cx="55" cy="56" rx="56" ry="12" fill="none" stroke="rgba(0,229,255,0.35)" stroke-width="3"/>
+    <ellipse cx="55" cy="56" rx="50" ry="10" fill="none" stroke="rgba(199,125,255,0.2)" stroke-width="1.5"/>
+  </svg>
+
+  <h1 class="hero-title">まなびのとびら</h1>
+  <p class="hero-sub">べんきょうを　もっと　たのしく！</p>
+
+  <nav class="nav-pills">
+    <a class="nav-pill" href="#science">🔬 理科</a>
+    <a class="nav-pill" href="#math">⭐ 算数</a>
+    <a class="nav-pill" href="#prog">💻 プログラミング</a>
+    <a class="nav-pill" href="#typing">⌨️ タイピング</a>
+    <a class="nav-pill" href="#geo">🗾 地理</a>
+    <a class="nav-pill" href="#news">📺 動画</a>
+  </nav>
+</section>
+
+
+<!-- ══════════════════════════════
+     🔬 理科
+══════════════════════════════ -->
+<div class="orbit-divider"></div>
+<section class="planet-section sec-science" id="science">
+  <div class="section-header">
+    <div class="section-orb">🔬</div>
+    <div class="section-title-wrap">
+      <div class="section-eyebrow">SCIENCE</div>
+      <div class="section-title">理科</div>
+    </div>
+  </div>
+  <div class="cards">
+
+    <a class="card" href="https://kou-no1.github.io/detective-science/" target="_blank" rel="noopener">
+      <span class="card-emoji">🕵️</span>
+      <div class="card-name">理科捜査局</div>
+      <div class="card-desc">科学の力で謎を解き明かせ！考察力がぐんぐん育つ！</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+    <a class="card" href="https://kou-no1.github.io/science_kahoot/" target="_blank" rel="noopener">
+      <span class="card-emoji">🎮</span>
+      <div class="card-name">理科 Kahoot チャレンジ！</div>
+      <div class="card-desc">5・6年生の全単元をKahoot!クイズで復習しよう！</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════
+     ⭐ 算数
+══════════════════════════════ -->
+<div class="orbit-divider"></div>
+<section class="planet-section sec-math" id="math">
+  <div class="section-header">
+    <div class="section-orb">⭐</div>
+    <div class="section-title-wrap">
+      <div class="section-eyebrow">MATH</div>
+      <div class="section-title">算数</div>
+    </div>
+  </div>
+  <div class="cards">
+
+    <a class="card" href="https://kou-no1.github.io/math-planet/" target="_blank" rel="noopener">
+      <span class="card-emoji">🚀</span>
+      <div class="card-name">けいさんのほし</div>
+      <div class="card-desc">宇宙を旅しながら計算が得意になる！九九から分数まで。全制覇で称号ゲット！？</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════
+     💻 プログラミング
+══════════════════════════════ -->
+<div class="orbit-divider"></div>
+<section class="planet-section sec-prog" id="prog">
+  <div class="section-header">
+    <div class="section-orb">💻</div>
+    <div class="section-title-wrap">
+      <div class="section-eyebrow">PROGRAMMING</div>
+      <div class="section-title">プログラミング</div>
+    </div>
+  </div>
+  <div class="cards">
+
+    <a class="card" href="https://scratch.mit.edu/" target="_blank" rel="noopener">
+      <span class="card-emoji">🐱</span>
+      <div class="card-name">スクラッチ</div>
+      <div class="card-desc">ブロックをつなげてゲームやアニメを作ろう！</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+    <a class="card" href="https://studio.code.org/s/mc/lessons/1/levels/1?lang=ja-JP" target="_blank" rel="noopener">
+      <span class="card-emoji">⛏️</span>
+      <div class="card-name">マイクラプログラミング</div>
+      <div class="card-desc">マインクラフトの世界でコードを学ぼう！</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+    <a class="card" href="https://algo.jeita.or.jp/" target="_blank" rel="noopener">
+      <span class="card-emoji">🧩</span>
+      <div class="card-name">アルゴロジック</div>
+      <div class="card-desc">論理的思考力を鍛えるパズルゲーム！</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════
+     ⌨️ タイピング
+══════════════════════════════ -->
+<div class="orbit-divider"></div>
+<section class="planet-section sec-type" id="typing">
+  <div class="section-header">
+    <div class="section-orb">⌨️</div>
+    <div class="section-title-wrap">
+      <div class="section-eyebrow">TYPING</div>
+      <div class="section-title">タイピング</div>
+    </div>
+  </div>
+  <div class="cards">
+
+    <a class="card" href="https://typing.playgram.jp/assessment" target="_blank" rel="noopener">
+      <span class="card-emoji">🟢</span>
+      <div class="card-name">プレイグラムタイピング</div>
+      <div class="card-desc">やさしめ！はじめての人におすすめ。</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+    <a class="card" href="https://manabi.benesse.ne.jp/gakushu/typing/" target="_blank" rel="noopener">
+      <span class="card-emoji">🔵</span>
+      <div class="card-name">マナビジョンタイピング</div>
+      <div class="card-desc">むずかしめ！もっと速く上をめざしたい人へ。</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════
+     🗾 地理
+══════════════════════════════ -->
+<div class="orbit-divider"></div>
+<section class="planet-section sec-geo" id="geo">
+  <div class="section-header">
+    <div class="section-orb">🗾</div>
+    <div class="section-title-wrap">
+      <div class="section-eyebrow">GEOGRAPHY</div>
+      <div class="section-title">地理</div>
+    </div>
+  </div>
+  <div class="cards">
+
+    <a class="card" href="https://kou-no1.github.io/todofuken/" target="_blank" rel="noopener">
+      <span class="card-emoji">🗺️</span>
+      <div class="card-name">都道府県パズル</div>
+      <div class="card-desc">都道府県の位置をパズルで覚えよう！</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+    <a class="card" href="https://kou-no1.github.io/chizukigo/" target="_blank" rel="noopener">
+      <span class="card-emoji">🗾</span>
+      <div class="card-name">地図記号クイズ</div>
+      <div class="card-desc">目指せ地図記号博士！</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+    <a class="card" href="https://play.google.com/store/apps/details?id=com.digitalgene.anatomypuzzle" target="_blank" rel="noopener">
+      <span class="card-emoji">🫀</span>
+      <div class="card-name">人体模型パズル</div>
+      <div class="card-desc">体の臓器の位置をパズルで楽しく覚えよう！（Google Play）</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════
+     📰 新聞
+══════════════════════════════ -->
+<div class="orbit-divider"></div>
+<section class="planet-section sec-news" id="news">
+  <div class="section-header">
+    <div class="section-orb">📺</div>
+    <div class="section-title-wrap">
+      <div class="section-eyebrow">VIDEO</div>
+      <div class="section-title">動画で学ぼう</div>
+    </div>
+  </div>
+  <div class="cards">
+
+    <a class="card" href="https://www.nhk.or.jp/school/" target="_blank" rel="noopener">
+      <span class="card-emoji">📺</span>
+      <div class="card-name">NHK for School</div>
+      <div class="card-desc">理科・社会・国語など、学校の授業にぴったりな動画がいっぱい！</div>
+      <span class="card-cta">▶ 開く</span>
+    </a>
+
+  </div>
+</section>
+
+
+<!-- ══ フッター ══ -->
+<footer>
+  <p>🌟 まなびのとびら</p>
+  <p style="margin-top:0.4rem">「あったらいいのに」を、作ってる。</p>
+</footer>
+
+
+<script>
+/* ── 星生成 ── */
+(function(){
+  const sf = document.getElementById('starfield');
+  for(let i=0;i<150;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random()*2.2+0.4;
+    Object.assign(s.style, {
+      width:  sz+'px', height: sz+'px',
+      top:    Math.random()*100+'%',
+      left:   Math.random()*100+'%',
+      '--d':  (Math.random()*4+2).toFixed(1)+'s',
+      '--delay': (Math.random()*6).toFixed(1)+'s',
+      '--o':  (Math.random()*0.75+0.15).toFixed(2),
+    });
+    sf.appendChild(s);
+  }
+})();
+
+/* ── 流れ星 ── */
+function shootStar(){
+  const el = document.createElement('div');
+  el.className = 'shooting-star';
+  const angle = Math.random()*30 + 30;
+  Object.assign(el.style, {
+    top:   Math.random()*40+'%',
+    left:  Math.random()*80+'%',
+    '--angle': angle+'deg',
+  });
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 1400);
+}
+setInterval(shootStar, 4000);
+setTimeout(shootStar, 1200);
+
+/* ── スクロール出現 ── */
+const observer = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.planet-section').forEach(s=>observer.observe(s));
+</script>
+</body>
+</html>
